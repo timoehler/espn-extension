@@ -12,7 +12,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 });
 
 async function loadLeague(leagueId, seasonId, tabId, tabUrl) {
-  const url = `${ESPN_API}/seasons/${seasonId}/segments/0/leagues/${encodeURIComponent(leagueId)}?view=mSettings&view=mTeam&view=mRoster&view=mMatchup&view=mSchedule&view=mStandings`;
+  const url = `${ESPN_API}/seasons/${seasonId}/segments/0/leagues/${encodeURIComponent(leagueId)}?view=mSettings&view=mTeam&view=mRoster&view=mMatchup&view=mMatchupScore&view=mScoreboard&view=mSchedule&view=mStandings&view=mPositionalRatings&view=kona_player_info`;
   if (tabId && isEspnFantasyUrl(tabUrl)) {
     try {
       return await loadFromFantasyTab(url, tabId);

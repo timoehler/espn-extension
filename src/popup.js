@@ -87,6 +87,53 @@ function weeklyPoints(entry) {
   const stats = entry.playerPoolEntry?.player?.stats || entry.player?.stats || [];
   return stats.filter((item) => item.statSourceId !== 1).reduce((sum, item) => sum + Number(item.appliedTotal || item.points || 0), 0);
 }
+function teamRecord(team) {
+  const record = team.record?.overall || team.record || {};
+  return {
+    wins: Number(record.wins ?? team.wins ?? 0),
+    losses: Number(record.losses ?? team.losses ?? 0),
+    ties: Number(record.ties ?? team.ties ?? 0)
+  };
+}
+function teamPoints(team, type) {
+  const record = team.record?.overall || team.record || {};
+  const key = type === "against" ? "pointsAgainst" : "pointsFor";
+  return Number(team[key] ?? record[key] ?? team.points?.[type] ?? 0);
+}
+function teamScores(team) {
+  if (Array.isArray(team.scores)) return team.scores.map(Number).filter(Number.isFinite);
+  return (team.schedule || []).map((matchup) => {
+    const isHome = matchup.home?.teamId === team.id || matchup.home?.teamId === team.teamId;
+    return Number(isHome ? matchup.home?.totalPoints ?? matchup.home?.points : matchup.away?.totalPoints ?? matchup.away?.points);
+  }).filter(Number.isFinite);
+}
+function positionCounts(team) {
+  return roster(team).reduce((counts, entry) => {
+    const pos = position(entry);
+    counts[pos] = (counts[pos] || 0) + 1;
+    return counts;
+  }, {});
+}
+function renderLeagueInsights(teamList, myTeam) {
+  const standings = [...teamList].sort((a, b) => teamPoints(b, "for") - teamPoints(a, "for"));
+  const myRank = standings.findIndex((team) => team.id === myTeam?.id) + 1;
+  const scores = teamScores(myTeam);
+  const myRecord = teamRecord(myTeam);
+  const allPlayWins = scores.length ? scores.reduce((wins, score) => wins + teamList.filter((team) => score > (teamScores(team)[scores.indexOf(score)] ?? -1)).length, 0) / Math.max(teamList.length - 1, 1) : 0;
+  const luck = scores.length ? myRecord.wins - allPlayWins : null;
+  const bestWeek = scores.length ? Math.max(...scores) : 0;
+  const avgCounts = {};
+  teamList.forEach((team) => Object.entries(positionCounts(team)).forEach(([pos, count]) => {
+    avgCounts[pos] = (avgCounts[pos] || 0) + count / Math.max(teamList.length, 1);
+  }));
+  const weakPosition = Object.entries(avgCounts).sort((a, b) => (positionCounts(myTeam)[a[0]] || 0) - a[1] - ((positionCounts(myTeam)[b[0]] || 0) - b[1]))[0];
+  return `<div class="insight-grid">
+    <div class="insight-card"><small>POWER SNAPSHOT</small><strong>#${myRank || "—"} <span>by points</span></strong><p>${Math.round(teamPoints(myTeam, "for"))} points for</p></div>
+    <div class="insight-card"><small>SCHEDULE LUCK</small><strong>${luck === null ? "—" : `${luck >= 0 ? "+" : ""}${luck.toFixed(1)}`} <span>wins</span></strong><p>actual vs all-play pace</p></div>
+    <div class="insight-card"><small>BEST WEEK</small><strong>${bestWeek ? Math.round(bestWeek) : "—"}</strong><p>highest team score</p></div>
+    <div class="insight-card"><small>ROSTER SIGNAL</small><strong>${weakPosition ? weakPosition[0] : "—"} <span>thin</span></strong><p>${weakPosition ? `${Math.max(0, Math.round(weakPosition[1] - (positionCounts(myTeam)[weakPosition[0]] || 0)))} below league roster average` : "Position data unavailable"}</p></div>
+  </div>`;
+}
 
 function scoreByPosition(data) {
   const result = new Map();
@@ -118,7 +165,8 @@ function renderScores(data) {
     const max = Math.max(...positionScores.map((value) => value.average), mine, 1);
     return `<div class="bar-row"><strong>${item.pos}</strong><div class="bar-track" title="You: ${Math.round(mine)} · Average: ${Math.round(item.average)}"><div class="bar" style="width:${Math.min(100, mine / max * 100)}%"></div></div><em>${Math.round(mine)} / ${Math.round(item.average)}</em></div>`;
   }).join("") : '<div class="empty">ESPN did not return roster scoring stats for this league.</div>'}<div class="legend"><span>Your team</span><span>Hover for league average</span></div></div>
-  <div class="chart-card"><h3>${selectedWeek ? `Week ${selectedWeek} lens` : "Season lens"}</h3><p class="muted">This follows the players you actually rostered, so QB changes and position swaps are reflected automatically.</p><div class="empty">${selectedWeek ? "Compare this week against every team using the bars above." : "Choose a scoring period above to drill into a single week."}</div></div>`;
+  ${renderLeagueInsights(teamList, myTeam)}
+  <div class="chart-card"><h3>${selectedWeek ? `Week ${selectedWeek} lens` : "Season lens"}</h3><p class="muted">The snapshot compares your record with an all-play schedule and highlights roster construction signals ESPN hides.</p></div>`;
   $("#weekSelect").addEventListener("change", (event) => {
     selectedWeek = Number(event.target.value);
     renderScores(data);
@@ -144,7 +192,8 @@ function renderTrades(data) {
       if (target) ideas.push({ team: teamName(team), give: playerName(target.entry), get: playerName(theirEntry), gain: Math.round(theirValue - target.value) });
     });
   });
-  $("#tradesView").innerHTML = `<div class="chart-card"><h3>Mutual-benefit trade ideas</h3><p class="muted">A starting point based on roster scarcity and per-week scoring. Confirm projections and settings before offering.</p></div>${ideas.slice(0, 8).map((idea) => `<div class="trade-card"><div><h3>Offer ${idea.give} → ${idea.team}</h3><p>Ask for ${idea.get} · similar position</p></div><div class="trade-value">+${idea.gain}<small>projected edge</small></div></div>`).join("") || '<div class="chart-card empty">No clear two-sided opportunities yet. Load a league with player stats, or revisit after another scoring week.</div>'}`;
+  const needs = tradeNeeds(teamList, mine);
+  $("#tradesView").innerHTML = `<div class="chart-card"><h3>Mutual-benefit trade ideas</h3><p class="muted">Signals combine projected/scored value with roster scarcity. Confirm news and settings before offering.</p></div>${ideas.slice(0, 8).map((idea) => `<div class="trade-card"><div><h3>Offer ${idea.give} → ${idea.team}</h3><p>Ask for ${idea.get} · similar position</p></div><div class="trade-value">+${idea.gain}<small>projected edge</small></div></div>`).join("") || needs.map((need) => `<div class="trade-card"><div><h3>${need.pos} need</h3><p>${need.partner} has roster depth · explore a ${need.pos} swap</p></div><div class="trade-value">${need.gap}<small>roster gap</small></div></div>`).join("") || '<div class="chart-card empty">Your roster is balanced against the league right now.</div>'}`;
 }
 
 function setError(message) { $("#error").textContent = message; $("#error").classList.toggle("hidden", !message); }
@@ -161,4 +210,15 @@ function projectedValue(entry) {
 function positionAverage(team, pos) {
   const values = roster(team).filter((entry) => position(entry) === pos).map(projectedValue);
   return values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
+}
+function tradeNeeds(teamList, mine) {
+  const mineCounts = positionCounts(mine);
+  const average = {};
+  teamList.forEach((team) => Object.entries(positionCounts(team)).forEach(([pos, count]) => {
+    average[pos] = (average[pos] || 0) + count / Math.max(teamList.length, 1);
+  }));
+  return Object.entries(average).filter(([pos, value]) => value - (mineCounts[pos] || 0) >= 1).slice(0, 3).map(([pos, value]) => {
+    const partner = teamList.filter((team) => team.id !== mine?.id && (positionCounts(team)[pos] || 0) > value).sort((a, b) => (positionCounts(b)[pos] || 0) - (positionCounts(a)[pos] || 0))[0];
+    return partner ? { pos, partner: teamName(partner), gap: `-${Math.round(value - (mineCounts[pos] || 0))}` } : null;
+  }).filter(Boolean);
 }
