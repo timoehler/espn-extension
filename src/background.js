@@ -32,9 +32,6 @@ async function loadLeague(leagueId, seasonId, tabId, tabUrl) {
   }
 
   const response = await fetch(url, {
-    headers: {
-      "x-fantasy-filter": JSON.stringify({ players: { limit: 500 } })
-    },
     credentials: "include"
   });
   if (!response.ok) {
@@ -56,9 +53,6 @@ async function loadFromFantasyTab(url, tabId) {
     target: { tabId },
     func: async (requestUrl) => {
       const response = await fetch(requestUrl, {
-        headers: {
-          "x-fantasy-filter": JSON.stringify({ players: { limit: 500 } })
-        },
         credentials: "include"
       });
       if (!response.ok) {
