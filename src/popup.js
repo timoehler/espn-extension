@@ -6,10 +6,10 @@ let selectedWeek = 0;
 seasonInput.value = String(new Date().getFullYear());
 
 document.addEventListener("DOMContentLoaded", async () => {
-  const saved = await chrome.storage.local.get(["leagueId", "seasonId", "leagueData"]);
+  const saved = await chrome.storage.local.get(["leagueId", "seasonId"]);
+  await chrome.storage.local.remove("leagueData");
   if (saved.leagueId) $("#leagueId").value = saved.leagueId;
   if (saved.seasonId) seasonInput.value = saved.seasonId;
-  if (saved.leagueData) showDashboard(saved.leagueData);
   detectLeagueFromTab();
 });
 
@@ -53,7 +53,7 @@ async function load() {
     const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const result = await chrome.runtime.sendMessage({ type: "loadLeague", leagueId, seasonId, tabId: activeTab?.id, tabUrl: activeTab?.url });
     if (!result.ok) throw new Error(result.error);
-    await chrome.storage.local.set({ leagueId, seasonId, leagueData: result.data });
+    await chrome.storage.local.set({ leagueId, seasonId });
     showDashboard(result.data);
   } catch (error) {
     setError(error.message);

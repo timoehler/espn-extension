@@ -25,6 +25,6 @@ The league ID is the numeric value in an ESPN fantasy URL, for example `https://
 
 ## Privacy and data notes
 
-The extension uses Chrome's `cookies` permission to check for the `espn_s2` and `SWID` cookies that ESPN uses for an authenticated league request. Cookies are not displayed, stored, or sent anywhere except the ESPN API request. League data is cached locally with `chrome.storage.local` so reopening the popup is instant; use **Forget league** to remove that cache.
+The extension uses Chrome's `cookies` permission to check for the `espn_s2` and `SWID` cookies that ESPN uses for an authenticated league request. Cookies are not displayed, stored, or sent anywhere except the ESPN API request. Only the league ID and season are saved in `chrome.storage.local`; the potentially large league response stays in memory for the current popup session. Use **Forget league** to remove the saved connection details.
 
 ESPN does not expose a universal future projection feed for every league and scoring format. The current trade lab therefore uses available ESPN player scoring history and roster scarcity as a directional screen, not as financial or lineup advice. Its output should be validated against your league's scoring settings and current injury/news information.
