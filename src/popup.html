@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Wiz Companion</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <header class="hero">
+      <div>
+        <p class="eyebrow">WIZ COMPANION <span class="status-dot"></span></p>
+        <h1>Know your edge.</h1>
+        <p class="muted">ESPN fantasy intelligence, without the spreadsheet.</p>
+      </div>
+      <button id="settingsButton" class="icon-button" title="Connection settings">⚙</button>
+    </header>
+
+    <main>
+      <section id="setup" class="card">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">CONNECT A LEAGUE</p>
+            <h2>Start with your ESPN league</h2>
+          </div>
+          <span class="step">01</span>
+        </div>
+        <p class="muted">Open your league in another tab first. We will use your existing ESPN sign-in cookies; no password is stored.</p>
+        <div class="form-grid">
+          <label>League ID <input id="leagueId" inputmode="numeric" placeholder="e.g. 123456" /></label>
+          <label>Season <input id="seasonId" inputmode="numeric" /></label>
+        </div>
+        <p id="detectedLeague" class="hint hidden"></p>
+        <button id="loadButton" class="primary">Build my insights <span>→</span></button>
+        <p id="error" class="error hidden"></p>
+      </section>
+
+      <section id="dashboard" class="hidden">
+        <div class="dashboard-head">
+          <div>
+            <p class="eyebrow">YOUR LEAGUE</p>
+            <h2 id="leagueName">League insights</h2>
+          </div>
+          <button id="refreshButton" class="secondary">Refresh</button>
+        </div>
+        <nav class="tabs" aria-label="Insight views">
+          <button class="tab active" data-view="scores">Position scores</button>
+          <button class="tab" data-view="trades">Trade lab</button>
+        </nav>
+        <div id="scoresView"></div>
+        <div id="tradesView" class="hidden"></div>
+      </section>
+    </main>
+    <footer><span id="connectionStatus">Not connected</span><button id="forgetButton" class="link-button">Forget league</button></footer>
+    <script src="popup.js"></script>
+  </body>
+</html>
