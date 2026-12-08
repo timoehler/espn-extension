@@ -14,7 +14,7 @@ Wiz Companion is an unpacked Chrome extension for ESPN fantasy football leagues.
 3. Turn on **Developer mode** in the upper-right corner.
 4. Click **Load unpacked** and select the repository folder (the folder containing `manifest.json`).
 5. Pin **Wiz Companion** from the Extensions menu.
-6. Sign in to [fantasy.espn.com](https://fantasy.espn.com) in the same Chrome profile, open your league, and click the extension.
+6. Sign in to [fantasy.espn.com](https://fantasy.espn.com) in the same Chrome profile, open your league, keep that ESPN tab active, and click the extension. The active-tab request path is important because it lets ESPN attach its subscription cookies.
 7. Enter the league ID and season. The extension will detect the league ID from a supported ESPN league URL when possible.
 
 To update after pulling changes, return to `chrome://extensions` and click **Reload** on Wiz Companion.

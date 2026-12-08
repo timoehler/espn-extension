@@ -50,7 +50,8 @@ async function load() {
   $("#loadButton").disabled = true;
   $("#loadButton").textContent = "Loading ESPN data…";
   try {
-    const result = await chrome.runtime.sendMessage({ type: "loadLeague", leagueId, seasonId });
+    const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const result = await chrome.runtime.sendMessage({ type: "loadLeague", leagueId, seasonId, tabId: activeTab?.id, tabUrl: activeTab?.url });
     if (!result.ok) throw new Error(result.error);
     await chrome.storage.local.set({ leagueId, seasonId, leagueData: result.data });
     showDashboard(result.data);
